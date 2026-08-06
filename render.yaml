@@ -1,0 +1,25 @@
+services:
+  - type: web
+    name: protoc-rpc
+    runtime: docker
+    plan: free
+    region: frankfurt
+    dockerfilePath: ./Dockerfile
+    dockerCommand: >-
+      protoc-rpc
+      --region render-frankfurt
+      --http-addr 0.0.0.0:10000
+      --grpc-addr 127.0.0.1:10001
+      --admin-addr 127.0.0.1:10002
+    healthCheckPath: /health
+    autoDeployTrigger: commit
+    maxShutdownDelaySeconds: 30
+    envVars:
+      - key: PROTOC_UPSTREAMS
+        sync: false
+      - key: PROTOC_REQUEST_TIMEOUT_MS
+        value: "2500"
+      - key: PROTOC_REPLAY_CAPACITY
+        value: "100000"
+      - key: RUST_LOG
+        value: protoc_rpc=info,tower_http=info

@@ -1,0 +1,59 @@
+syntax = "proto3";
+package protoc_rpc.v1;
+
+enum Commitment {
+  COMMITMENT_UNSPECIFIED = 0;
+  COMMITMENT_INCOMPLETE = 1;
+  COMMITMENT_PROCESSED = 2;
+  COMMITMENT_CONFIRMED = 3;
+  COMMITMENT_FINALIZED = 4;
+  COMMITMENT_DEAD = 5;
+  COMMITMENT_ROLLED_BACK = 6;
+}
+
+message EventMeta {
+  string event_id = 1;
+  string region = 2;
+  string source = 3;
+  uint64 sequence = 4;
+  uint64 slot = 5;
+  uint64 parent_slot = 6;
+  Commitment commitment = 7;
+  int64 observed_at_unix_nanos = 8;
+}
+
+message ChainEvent {
+  EventMeta meta = 1;
+  string kind = 2;
+  bytes payload = 3;
+  repeated string account_keys = 4;
+  repeated string program_ids = 5;
+}
+
+message SubscribeRequest {
+  uint64 after_sequence = 1;
+  repeated string accounts = 2;
+  repeated string owners = 3;
+  repeated string programs = 4;
+  repeated string kinds = 5;
+}
+
+message AccountRequest { string pubkey = 1; uint64 min_context_slot = 2; }
+message AccountSnapshot {
+  string pubkey = 1;
+  string owner = 2;
+  bytes data = 3;
+  uint64 lamports = 4;
+  uint64 slot = 5;
+  uint64 write_version = 6;
+  Commitment commitment = 7;
+}
+
+message HealthRequest {}
+message HealthResponse { string state = 1; uint64 latest_slot = 2; uint64 replay_head = 3; }
+
+service DataPlane {
+  rpc Subscribe(SubscribeRequest) returns (stream ChainEvent);
+  rpc GetAccount(AccountRequest) returns (AccountSnapshot);
+  rpc Health(HealthRequest) returns (HealthResponse);
+}
