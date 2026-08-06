@@ -13,7 +13,6 @@ services:
       --admin-addr 127.0.0.1:10002
     healthCheckPath: /health
     autoDeployTrigger: commit
-    maxShutdownDelaySeconds: 30
     envVars:
       - key: PROTOC_UPSTREAMS
         sync: false
