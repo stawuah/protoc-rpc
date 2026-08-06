@@ -5,6 +5,8 @@ pub mod grpc;
 pub mod health;
 pub mod ingest;
 pub mod replay;
+#[cfg(feature = "shred-ingest")]
+pub mod shred_ingest;
 pub mod state;
 pub mod submission;
 

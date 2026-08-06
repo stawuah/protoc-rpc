@@ -16,6 +16,9 @@ use tonic::transport::Server;
 use tower_http::{cors::CorsLayer, trace::TraceLayer};
 use tracing::info;
 
+#[cfg(feature = "shred-ingest")]
+use protoc_rpc::shred_ingest::{ShredMetrics, UdpShredConfig, UdpShredIngress};
+
 async fn live() -> &'static str {
     "ok"
 }
@@ -62,13 +65,41 @@ async fn main() -> anyhow::Result<()> {
         .route("/ready", get(ready))
         .with_state(health.clone());
     let data = DataPlaneService {
-        log,
+        log: log.clone(),
         accounts,
         health: health.clone(),
     };
 
+    #[cfg(feature = "shred-ingest")]
+    if let Some(addr) = &config.shred_listen_addr {
+        let ingress = UdpShredIngress::new(
+            UdpShredConfig {
+                listen_addr: addr.parse()?,
+                region: config.region.clone(),
+                source: config.shred_source.clone(),
+                stale_after: Duration::from_millis(config.shred_stale_ms),
+                max_tracked_slots: config.shred_max_tracked_slots,
+            },
+            log.clone(),
+            health.clone(),
+            ShredMetrics::default(),
+        );
+        tokio::spawn(async move {
+            if let Err(error) = ingress.run().await {
+                tracing::error!(%error, "shred ingress stopped");
+            }
+        });
+    }
+
+    #[cfg(not(feature = "shred-ingest"))]
+    if config.shred_listen_addr.is_some() {
+        anyhow::bail!("PROTOC_SHRED_LISTEN_ADDR requires a build with --features shred-ingest");
+    }
+
     info!(%http_addr, %grpc_addr, %admin_addr, region = %config.region, "starting protoc-rpc");
-    health.set(Readiness::Healthy, 0);
+    if config.shred_listen_addr.is_none() {
+        health.set(Readiness::Healthy, 0);
+    }
     let http_task = async move {
         axum::serve(TcpListener::bind(http_addr).await?, rpc)
             .await

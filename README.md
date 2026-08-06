@@ -11,6 +11,7 @@
 - Pluggable ingest boundary for Turbine, DoubleZero, and Yellowstone implementations.
 - Transaction submission interfaces, signature deduplication/state tracking, and TPU-first/RPC-fallback orchestration.
 - Independent public RPC, internal gRPC, and administrative listeners.
+- Feature-gated native Agave 4.0 UDP shred parsing, bounded deduplication, raw-shred publication, slot completeness tracking, and stale-feed readiness.
 
 The hardware/network-specific Turbine decoder, Agave reconciliation worker, TPU/QUIC sender, persistent replicated log, WebSocket proxy, simulation service, and DEX adapters are intentionally separate integrations. They require a selected Agave release, validator topology, and deployment credentials; the core does not fake those production dependencies.
 
@@ -37,6 +38,23 @@ The vendored protobuf compiler makes a system `protoc` installation unnecessary.
 The root `render.yaml` creates a Frankfurt Docker web service and exposes JSON-RPC at the service's `https://<name>.onrender.com/` URL. During Blueprint creation, set `PROTOC_UPSTREAMS` to one or more comma-separated Solana HTTP RPC endpoints. Provider keys belong in this secret and must never be committed.
 
 Render forwards only one public port, so this Blueprint exposes JSON-RPC and `/health`; gRPC remains region-internal. A production low-latency deployment should run on validator-adjacent infrastructure rather than the free web tier.
+
+## Native shred ingress
+
+Build the validator-adjacent binary with the pinned Agave decoder:
+
+```bash
+cargo build --release --features shred-ingest
+./target/release/protoc-rpc \
+  --region frankfurt \
+  --upstreams http://127.0.0.1:8890,http://127.0.0.1:8891 \
+  --shred-listen-addr 0.0.0.0:20000 \
+  --shred-source turbine
+```
+
+Configure the validator, DoubleZero edge, or another authorized shred relay to send UDP packets to port `20000`. The receiver parses native Agave shreds, removes duplicates with bounded memory, publishes every valid data/coding shred immediately, tracks complete data-shred ranges, and marks readiness `Lagging` when packets stop.
+
+Raw events use `shred.data`, `shred.code`, and `slot.shreds_complete` kinds. This first native stage deliberately does not claim transaction decoding or erasure recovery; those are the next reducers on top of the verified packet path.
 
 ## Production topology
 

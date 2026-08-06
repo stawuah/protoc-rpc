@@ -20,4 +20,12 @@ pub struct Config {
     pub replay_capacity: usize,
     #[arg(long, env = "PROTOC_REQUEST_TIMEOUT_MS", default_value_t = 1_500)]
     pub request_timeout_ms: u64,
+    #[arg(long, env = "PROTOC_SHRED_LISTEN_ADDR")]
+    pub shred_listen_addr: Option<String>,
+    #[arg(long, env = "PROTOC_SHRED_SOURCE", default_value = "turbine")]
+    pub shred_source: String,
+    #[arg(long, env = "PROTOC_SHRED_STALE_MS", default_value_t = 2_000)]
+    pub shred_stale_ms: u64,
+    #[arg(long, env = "PROTOC_SHRED_MAX_TRACKED_SLOTS", default_value_t = 64)]
+    pub shred_max_tracked_slots: usize,
 }

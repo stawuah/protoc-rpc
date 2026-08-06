@@ -3,6 +3,10 @@ name = "protoc-rpc"
 version = "0.1.0"
 edition = "2024"
 
+[features]
+default = []
+shred-ingest = []
+
 [dependencies]
 anyhow = "1"
 async-stream = "0.3"
