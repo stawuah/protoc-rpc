@@ -140,3 +140,7 @@ Timestamp at UDP receive, sufficient-shred reconstruction, decode completion, lo
 ```bash
 cargo test --locked
 ```
+
+## License
+
+[MIT](LICENSE)
